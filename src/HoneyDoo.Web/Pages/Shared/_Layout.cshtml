@@ -18,6 +18,7 @@
             <nav aria-label="Main navigation">
                 <a asp-page="/Index" aria-current="@(ViewContext.RouteData.Values["page"] as string == "/Index" ? "page" : null)">Home</a>
                 <a asp-page="/About" aria-current="@(ViewContext.RouteData.Values["page"] as string == "/About" ? "page" : null)">About</a>
+                <a asp-page="/Account/Login" aria-current="@(ViewContext.RouteData.Values["page"] as string == "/Account/Login" ? "page" : null)">Login</a>
             </nav>
             <span class="preview-label">Development Preview</span>
         </div>

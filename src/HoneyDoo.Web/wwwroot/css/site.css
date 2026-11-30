@@ -60,6 +60,65 @@ p { margin: 0 0 1rem; }
 .footer-credit { font-weight: 750; }
 .footer-members { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-block: 0.35rem; }
 
+/* Login Page */
+.login-panel {
+    max-width: 28rem;
+    margin-inline: auto;
+    padding: 2rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+}
+    .login-panel h1 {
+        font-size: 2rem;
+        margin-bottom: 1.5rem;
+        text-align: center;
+    }
+    .login-panel > p {
+        text-align: center;
+    }
+    .login-panel .form-group {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 1rem;
+    }
+    .login-panel label {
+        font-weight: 600;
+        color: var(--ink);
+        margin-bottom: 0.5rem;
+    }
+    .login-panel input {
+        padding: 0.5rem;
+        border: 1px solid var(--line);
+        border-radius: 0.4rem;
+        font-size: 1rem;
+        color: var(--ink);
+    }
+    .login-panel input:focus-visible,
+    .login-panel button:focus-visible{
+        outline: 2px solid var(--green);
+        outline-offset: 2px;
+    }
+.login-panel button {
+    width: 100%;
+    min-height: 44px;
+    padding: 1rem 1rem;
+    border: 1px solid var(--green);
+    border-radius: 0.6rem;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.login-panel button:hover {
+    filter: brightness(0.8);
+}
+.login-panel .build-notice {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
 @media (min-width: 48rem) {
     .header-inner nav { margin-left: auto; }
     .hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
