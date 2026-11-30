@@ -13,8 +13,12 @@ namespace HoneyDoo.Web.Tests
     public class TaskServiceTests
     {
         // TEST 1: Verify tasks can be created and retrieved
-        [Fact]
-        public async Task CanCreateAndRetrieveHouseholdTask()
+        [Theory]
+        [InlineData("Pick up milk and eggs")]
+        [InlineData("  Pick up milk\nand eggs  ")]
+        [InlineData(null)]
+        [InlineData("")]
+        public async Task CanCreateAndRetrieveHouseholdTask(string? description)
         {
             // Create a temporary SQLite database
             await using var connection =
@@ -28,6 +32,7 @@ namespace HoneyDoo.Web.Tests
                     .Options;
 
             int householdId;
+            int taskId;
 
             // Create a test household
             await using (var db = new HoneyDooDbContext(options))
@@ -50,10 +55,14 @@ namespace HoneyDoo.Web.Tests
             {
                 var service = new TaskService(db);
 
-                await service.CreateTaskAsync(
+                var created = await service.CreateTaskAsync(
                     householdId,
-                    "Buy groceries",
-                    "Pick up milk and eggs");
+                    "\tBuy groceries  ",
+                    description);
+
+                taskId = created.TaskId;
+                Assert.True(taskId > 0);
+                Assert.Equal(DateTimeKind.Utc, created.CreatedAt.Kind);
             }
 
             // Retrieve the saved task using TaskService
@@ -67,16 +76,22 @@ namespace HoneyDoo.Web.Tests
                 var savedTask = Assert.Single(tasks);
 
                 Assert.Equal("Buy groceries", savedTask.Title);
-                Assert.Equal("Pick up milk and eggs", savedTask.Description);
+                Assert.Equal(description, savedTask.Description);
+                Assert.Equal(taskId, savedTask.TaskId);
                 Assert.Equal(householdId, savedTask.HouseholdId);
+                Assert.Equal("Pending", savedTask.Status);
+                Assert.Equal("Normal", savedTask.Priority);
+                Assert.Null(savedTask.AssignedUserId);
+                Assert.Null(savedTask.CompletedAt);
             }
         }
 
         // TEST 2: Reject empty or whitespace-only task titles
         [Theory]
+        [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
-        public async Task RejectsEmptyTaskTitles(string title)
+        public async Task RejectsEmptyTaskTitles(string? title)
         {
             // Create a temporary SQLite database
             await using var connection =
@@ -106,9 +121,10 @@ namespace HoneyDoo.Web.Tests
 
             // Verify invalid titles are rejected
             await Assert.ThrowsAsync<ArgumentException>(
+                "title",
                 () => service.CreateTaskAsync(
                     household.HouseholdId,
-                    title));
+                    title!));
 
             // Verify no invalid tasks were saved
             Assert.Empty(await db.Tasks.ToListAsync());
@@ -137,6 +153,7 @@ namespace HoneyDoo.Web.Tests
 
             // Household 999 does not exist
             await Assert.ThrowsAsync<ArgumentException>(
+                "householdId",
                 () => service.CreateTaskAsync(
                     999,
                     "Buy groceries"));
@@ -180,19 +197,23 @@ namespace HoneyDoo.Web.Tests
 
             var service = new TaskService(db);
 
+            Assert.Empty(await service.GetTasksForHouseholdAsync(householdA.HouseholdId));
+
             // Create tasks for Household A
-            await service.CreateTaskAsync(
+            var dishes = await service.CreateTaskAsync(
                 householdA.HouseholdId,
                 "Wash dishes");
 
-            await service.CreateTaskAsync(
+            var trash = await service.CreateTaskAsync(
                 householdA.HouseholdId,
                 "Take out trash");
 
             // Create a task for Household B
-            await service.CreateTaskAsync(
+            var walk = await service.CreateTaskAsync(
                 householdB.HouseholdId,
                 "Walk the dog");
+
+            db.ChangeTracker.Clear();
 
             // Retrieve tasks belonging to Household A
             var tasksA = await service
@@ -224,6 +245,47 @@ namespace HoneyDoo.Web.Tests
             Assert.Equal(
                 householdB.HouseholdId,
                 savedTaskB.HouseholdId);
+
+            var found = await service.GetTaskForHouseholdAsync(householdA.HouseholdId, trash.TaskId);
+            Assert.NotNull(found);
+            Assert.Equal(trash.TaskId, found.TaskId);
+            Assert.Equal(householdA.HouseholdId, found.HouseholdId);
+            Assert.Null(await service.GetTaskForHouseholdAsync(householdA.HouseholdId, walk.TaskId));
+            Assert.Null(await service.GetTaskForHouseholdAsync(householdB.HouseholdId, dishes.TaskId));
+            Assert.Null(await service.GetTaskForHouseholdAsync(householdA.HouseholdId, int.MaxValue));
+            Assert.Empty(db.ChangeTracker.Entries<TaskItem>());
+        }
+
+        [Fact]
+        public async Task TextLimitsAreEnforcedBeforeALaterSaveInTheSameContext()
+        {
+            await using var connection = new SqliteConnection("Data Source=:memory:");
+            await connection.OpenAsync();
+            var options = new DbContextOptionsBuilder<HoneyDooDbContext>().UseSqlite(connection).Options;
+            await using var db = new HoneyDooDbContext(options);
+            await db.Database.EnsureCreatedAsync();
+            var household = new Household { HouseholdName = "Garden Household" };
+            db.Households.Add(household);
+            await db.SaveChangesAsync();
+
+            var service = new TaskService(db);
+            var id = household.HouseholdId;
+            // A supplementary character takes two UTF-16 code units.
+            var title = new string('t', 118) + "\U0001F41D";
+            var description = " " + new string('d', 996) + "\U0001F41D\n";
+
+            await Assert.ThrowsAsync<ArgumentException>("title",
+                () => service.CreateTaskAsync(id, $"  {title}x\t", description));
+            await Assert.ThrowsAsync<ArgumentException>("description",
+                () => service.CreateTaskAsync(id, title, description + "x"));
+            Assert.Empty(await db.Tasks.ToListAsync());
+
+            var created = await service.CreateTaskAsync(id, $"\t{title}  ", description);
+
+            var saved = await db.Tasks.AsNoTracking().SingleAsync();
+            Assert.Equal(created.TaskId, saved.TaskId);
+            Assert.Equal(title, saved.Title);
+            Assert.Equal(description, saved.Description);
         }
 
         // TEST 5: Verify SQLite data persists after reopening database

@@ -6,6 +6,8 @@ namespace HoneyDoo.Web.Services
 {
     public class TaskService
     {
+        private const int MaxTitleLength = 120;
+        private const int MaxDescriptionLength = 1_000;
         private readonly HoneyDooDbContext _db;
 
         public TaskService(HoneyDooDbContext db)
@@ -24,6 +26,13 @@ namespace HoneyDoo.Web.Services
                 .ToListAsync();
         }
 
+        public Task<TaskItem?> GetTaskForHouseholdAsync(int householdId, int taskId)
+        {
+            return _db.Tasks
+                .AsNoTracking()
+                .SingleOrDefaultAsync(t => t.HouseholdId == householdId && t.TaskId == taskId);
+        }
+
         // Create and save a new household task
         public async Task<TaskItem> CreateTaskAsync(
             int householdId,
@@ -33,7 +42,20 @@ namespace HoneyDoo.Web.Services
             if (string.IsNullOrWhiteSpace(title))
             {
                 throw new ArgumentException(
-                    "Task title is required.");
+                    "Task title is required.", nameof(title));
+            }
+
+            var trimmedTitle = title.Trim();
+            if (trimmedTitle.Length > MaxTitleLength)
+            {
+                throw new ArgumentException(
+                    $"Task title exceeds {MaxTitleLength} UTF-16 code units.", nameof(title));
+            }
+
+            if (description?.Length > MaxDescriptionLength)
+            {
+                throw new ArgumentException(
+                    $"Task description exceeds {MaxDescriptionLength} UTF-16 code units.", nameof(description));
             }
 
             bool householdExists = await _db.Households
@@ -42,13 +64,13 @@ namespace HoneyDoo.Web.Services
             if (!householdExists)
             {
                 throw new ArgumentException(
-                    "Household does not exist.");
+                    "Household does not exist.", nameof(householdId));
             }
 
             var task = new TaskItem
             {
                 HouseholdId = householdId,
-                Title = title.Trim(),
+                Title = trimmedTitle,
                 Description = description
             };
 
