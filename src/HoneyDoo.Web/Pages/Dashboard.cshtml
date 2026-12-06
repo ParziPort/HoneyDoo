@@ -12,14 +12,19 @@
             <p>One home. One list. Less stress.</p>
         </div>
 
-        <button type="button" class="primary-action" disabled>
-            + Create Task
-        </button>
+        @if (Model.Tasks is not null)
+        {
+            <div class="actions"><a asp-page="/Tasks/Create" class="primary-action">+ Create Task</a></div>
+        }
+        else
+        {
+            <button type="button" class="primary-action" disabled>+ Create Task</button>
+        }
     </section>
 
     <p class="build-notice">
-        Dashboard preview. All tasks, members and counts
-        are sample data. Task controls are not yet functional.
+        @(Model.Tasks is null ? "The local task demo is unavailable." : "Showing saved tasks for the demo household.")
+        Personal totals, completed-today totals, progress and members are samples.
     </p>
 
     <section class="dashboard-summary">
@@ -31,7 +36,7 @@
 
         <article class="summary-card">
             <h2>Household Tasks</h2>
-            <p>8</p>
+            <p>@(Model.Tasks?.Count.ToString() ?? "—")</p>
         </article>
 
         <article class="summary-card">
@@ -63,7 +68,7 @@
 
             <div class="task-table-container">
 
-                <table class="dashboard-task-table" aria-label="Sample tasks">
+                <table class="dashboard-task-table" aria-label="Household tasks">
 
                     <thead>
                         <tr>
@@ -86,63 +91,28 @@
                     </thead>
 
                     <tbody>
-
-                        <tr>
-                            <td>
-                                <label>
-                                    <input type="checkbox" disabled />
-                                    <span>Bathe the dogs</span>
-                                </label>
-                            </td>
-                            <td>Cris</td>
-                            <td>Today</td>
-                            <td>
-                                <span class="status pending">Pending</span>
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>
-                                <label>
-                                    <input type="checkbox" disabled />
-                                    <span>Vacuum the bedrooms</span>
-                                </label>
-                            </td>
-                            <td>Cris</td>
-                            <td>Tomorrow</td>
-                            <td>
-                                <span class="status pending">Pending</span>
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>
-                                <label>
-                                    <input type="checkbox" disabled />
-                                    <span>Clean the kitchen</span>
-                                </label>
-                            </td>
-                            <td>Cris</td>
-                            <td>Tomorrow</td>
-                            <td>
-                                <span class="status in-progress">In Progress</span>
-                            </td>
-                        </tr>
-
-                        <tr class="completed-task">
-                            <td>
-                                <label>
-                                    <input type="checkbox" checked disabled />
-                                    <span>Clean the shower</span>
-                                </label>
-                            </td>
-                            <td>Cris</td>
-                            <td>Today</td>
-                            <td>
-                                <span class="status complete">Complete</span>
-                            </td>
-                        </tr>
-
+                        @if (Model.Tasks is null || Model.Tasks.Count == 0)
+                        {
+                            <tr><td colspan="4">@(Model.Tasks is null ? "Household tasks unavailable." : "No tasks yet. Create a task to get started.")</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var task in Model.Tasks)
+                            {
+                                <tr>
+                                    <td>
+                                        <label><input type="checkbox" disabled /><span>@task.Title</span></label>
+                                        @if (!string.IsNullOrEmpty(task.Description))
+                                        {
+                                            <p class="task-description">@task.Description</p>
+                                        }
+                                    </td>
+                                    <td>@(task.AssignedUserId is null ? "Unassigned" : "Assigned")</td>
+                                    <td>@(task.DueDate?.ToShortDateString() ?? "—")</td>
+                                    <td><span class="status @(task.Status == "Pending" ? "pending" : "")">@task.Status</span></td>
+                                </tr>
+                            }
+                        }
                     </tbody>
 
                 </table>
