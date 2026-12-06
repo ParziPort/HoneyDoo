@@ -1,0 +1,27 @@
+@page
+@model HoneyDoo.Web.Pages.Tasks.CreateModel
+@{
+    ViewData["Title"] = "Create task - HoneyDoo";
+}
+
+<section class="dashboard task-create">
+    <div class="dashboard-panel">
+        <h1>Create task</h1>
+        <form method="post">
+            <div class="task-input">
+                <label asp-for="Title">Task title</label>
+                <input asp-for="Title" aria-describedby="title-error" />
+                <span asp-validation-for="Title" id="title-error"></span>
+            </div>
+            <div class="task-input">
+                <label asp-for="Description">Description (optional)</label>
+                <textarea asp-for="Description" rows="4" aria-describedby="description-error"></textarea>
+                <span asp-validation-for="Description" id="description-error"></span>
+            </div>
+            <div class="actions">
+                <button type="submit" class="primary-action">Save Task</button>
+                <a asp-page="/Dashboard" class="secondary-action">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>

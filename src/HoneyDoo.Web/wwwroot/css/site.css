@@ -352,6 +352,24 @@ p { margin: 0 0 1rem; }
     color: var(--ink);
 }
 
+.dashboard-task-table td:first-child { overflow-wrap: anywhere; }
+.task-description { margin: .35rem 0 0 2rem; white-space: pre-wrap; }
+.task-create { max-width: 38rem; margin-inline: auto; }
+.task-create h1 { margin-bottom: 1.25rem; }
+.task-input { display: grid; gap: .4rem; margin-bottom: 1.25rem; }
+.task-input label { font-weight: 650; }
+.task-input input, .task-input textarea {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: .4rem;
+    padding: .65rem;
+    color: var(--ink);
+    font: inherit;
+}
+.task-input textarea { resize: vertical; }
+.task-input .field-validation-error { color: #8a281b; }
+.task-input .input-validation-error { border-color: #8a281b; }
+
 .completed-task label span {
     text-decoration: line-through;
     opacity: 0.65;

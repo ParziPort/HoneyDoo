@@ -14,6 +14,7 @@ builder.Services.AddDbContext<HoneyDooDbContext>(options =>
 
 // Register the task service
 builder.Services.AddScoped<TaskService>();
+builder.Services.AddScoped<DemoHousehold>();
 
 var app = builder.Build();
 
