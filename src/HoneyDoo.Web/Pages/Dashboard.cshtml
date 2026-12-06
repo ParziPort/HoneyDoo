@@ -1,0 +1,204 @@
+﻿@page
+@model HoneyDoo.Web.Pages.DashboardModel
+@{
+    ViewData["Title"] = "Dashboard - HoneyDoo";
+}
+
+<div class="dashboard">
+
+    <section class="dashboard-header">
+        <div>
+            <h1>Welcome home, Cris.</h1>
+            <p>One home. One list. Less stress.</p>
+        </div>
+
+        <button type="button" class="primary-action" disabled>
+            + Create Task
+        </button>
+    </section>
+
+    <p class="build-notice">
+        Dashboard preview. All tasks, members and counts
+        are sample data. Task controls are not yet functional.
+    </p>
+
+    <section class="dashboard-summary">
+
+        <article class="summary-card">
+            <h2>My Pending Tasks</h2>
+            <p>3</p>
+        </article>
+
+        <article class="summary-card">
+            <h2>Household Tasks</h2>
+            <p>8</p>
+        </article>
+
+        <article class="summary-card">
+            <h2>Completed Today</h2>
+            <p>5</p>
+        </article>
+
+    </section>
+
+    <div class="dashboard-content">
+
+        <section class="dashboard-panel tasks-panel">
+
+            <h2>Tasks</h2>
+
+            <div class="task-controls">
+
+                <div class="task-tabs">
+                    <button type="button" class="primary-action" disabled>
+                        My Tasks
+                    </button>
+
+                    <button type="button" class="secondary-action" disabled>
+                        Household Tasks
+                    </button>
+                </div>
+
+            </div>
+
+            <div class="task-table-container">
+
+                <table class="dashboard-task-table" aria-label="Sample tasks">
+
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                <button type="button" disabled>Task</button>
+                            </th>
+
+                            <th scope="col">
+                                <button type="button" disabled>Assigned To</button>
+                            </th>
+
+                            <th scope="col">
+                                <button type="button" disabled>Due Date</button>
+                            </th>
+
+                            <th scope="col">
+                                <button type="button" disabled>Status</button>
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>
+                                <label>
+                                    <input type="checkbox" disabled />
+                                    <span>Bathe the dogs</span>
+                                </label>
+                            </td>
+                            <td>Cris</td>
+                            <td>Today</td>
+                            <td>
+                                <span class="status pending">Pending</span>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>
+                                <label>
+                                    <input type="checkbox" disabled />
+                                    <span>Vacuum the bedrooms</span>
+                                </label>
+                            </td>
+                            <td>Cris</td>
+                            <td>Tomorrow</td>
+                            <td>
+                                <span class="status pending">Pending</span>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>
+                                <label>
+                                    <input type="checkbox" disabled />
+                                    <span>Clean the kitchen</span>
+                                </label>
+                            </td>
+                            <td>Cris</td>
+                            <td>Tomorrow</td>
+                            <td>
+                                <span class="status in-progress">In Progress</span>
+                            </td>
+                        </tr>
+
+                        <tr class="completed-task">
+                            <td>
+                                <label>
+                                    <input type="checkbox" checked disabled />
+                                    <span>Clean the shower</span>
+                                </label>
+                            </td>
+                            <td>Cris</td>
+                            <td>Today</td>
+                            <td>
+                                <span class="status complete">Complete</span>
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <aside class="dashboard-sidebar">
+
+            <section class="dashboard-panel progress-panel">
+
+                <h2>Today's Progress</h2>
+
+                <p class="progress-count">5 of 8</p>
+
+                <progress value="5" max="8" aria-label="Today's progress">
+                    62.5%
+                </progress>
+
+                <p>Household tasks completed today.</p>
+
+            </section>
+
+            <section class="dashboard-panel members-panel">
+
+                <h2>Household Members</h2>
+
+                <ul class="dashboard-members">
+
+                    <li>
+                        <span class="member-avatar">C</span>
+                        <span>Cris</span>
+                    </li>
+
+                    <li>
+                        <span class="member-avatar">J</span>
+                        <span>Jacob</span>
+                    </li>
+
+                    <li>
+                        <span class="member-avatar">C</span>
+                        <span>Chris</span>
+                    </li>
+
+                    <li>
+                        <span class="member-avatar">M</span>
+                        <span>Matt</span>
+                    </li>
+
+                </ul>
+
+            </section>
+
+        </aside>
+
+    </div>
+
+</div>
