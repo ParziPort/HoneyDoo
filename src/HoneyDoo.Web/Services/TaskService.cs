@@ -1,4 +1,5 @@
-﻿using HoneyDoo.Web.Data;
+﻿
+using HoneyDoo.Web.Data;
 using HoneyDoo.Web.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +16,7 @@ namespace HoneyDoo.Web.Services
             _db = db;
         }
 
-        // Retrieve tasks belonging to a household
+        // Retrieve tasks belonging to a household.
         public async Task<List<TaskItem>> GetTasksForHouseholdAsync(
             int householdId)
         {
@@ -26,14 +27,18 @@ namespace HoneyDoo.Web.Services
                 .ToListAsync();
         }
 
-        public Task<TaskItem?> GetTaskForHouseholdAsync(int householdId, int taskId)
+        public Task<TaskItem?> GetTaskForHouseholdAsync(
+            int householdId,
+            int taskId)
         {
             return _db.Tasks
                 .AsNoTracking()
-                .SingleOrDefaultAsync(t => t.HouseholdId == householdId && t.TaskId == taskId);
+                .SingleOrDefaultAsync(t =>
+                    t.HouseholdId == householdId &&
+                    t.TaskId == taskId);
         }
 
-        // Create and save a new household task
+        // Create and save a new household task.
         public async Task<TaskItem> CreateTaskAsync(
             int householdId,
             string title,
@@ -46,16 +51,19 @@ namespace HoneyDoo.Web.Services
             }
 
             var trimmedTitle = title.Trim();
+
             if (trimmedTitle.Length > MaxTitleLength)
             {
                 throw new ArgumentException(
-                    $"Task title exceeds {MaxTitleLength} UTF-16 code units.", nameof(title));
+                    $"Task title exceeds {MaxTitleLength} UTF-16 code units.",
+                    nameof(title));
             }
 
             if (description?.Length > MaxDescriptionLength)
             {
                 throw new ArgumentException(
-                    $"Task description exceeds {MaxDescriptionLength} UTF-16 code units.", nameof(description));
+                    $"Task description exceeds {MaxDescriptionLength} UTF-16 code units.",
+                    nameof(description));
             }
 
             bool householdExists = await _db.Households
@@ -75,6 +83,82 @@ namespace HoneyDoo.Web.Services
             };
 
             _db.Tasks.Add(task);
+
+            await _db.SaveChangesAsync();
+
+            return task;
+        }
+
+        // PB-017: Assign or reassign a task to an existing
+        // member of the same household.
+        //
+        // This validates household membership, not the
+        // caller's authorization. Authentication and
+        // assignment permissions must be enforced before
+        // exposing this operation through the UI.
+        public async Task<TaskItem> AssignTaskAsync(
+            int householdId,
+            int taskId,
+            string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                throw new ArgumentException(
+                    "An assigned user ID is required.",
+                    nameof(userId));
+            }
+
+            string trimmedUserId = userId.Trim();
+
+            var task = await _db.Tasks
+                .SingleOrDefaultAsync(t =>
+                    t.HouseholdId == householdId &&
+                    t.TaskId == taskId);
+
+            if (task == null)
+            {
+                throw new ArgumentException(
+                    "Task does not exist in the specified household.",
+                    nameof(taskId));
+            }
+
+            bool isMember = await _db.HouseholdMembers
+                .AnyAsync(m =>
+                    m.HouseholdId == householdId &&
+                    m.UserId == trimmedUserId);
+
+            if (!isMember)
+            {
+                throw new ArgumentException(
+                    "The selected user is not a member of this household.",
+                    nameof(userId));
+            }
+
+            task.AssignedUserId = trimmedUserId;
+
+            await _db.SaveChangesAsync();
+
+            return task;
+        }
+
+        // PB-017: Remove an existing assignment.
+        public async Task<TaskItem> UnassignTaskAsync(
+            int householdId,
+            int taskId)
+        {
+            var task = await _db.Tasks
+                .SingleOrDefaultAsync(t =>
+                    t.HouseholdId == householdId &&
+                    t.TaskId == taskId);
+
+            if (task == null)
+            {
+                throw new ArgumentException(
+                    "Task does not exist in the specified household.",
+                    nameof(taskId));
+            }
+
+            task.AssignedUserId = null;
 
             await _db.SaveChangesAsync();
 
