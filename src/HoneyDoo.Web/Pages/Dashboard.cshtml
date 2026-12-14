@@ -101,7 +101,11 @@
                             {
                                 <tr>
                                     <td>
-                                        <label><input type="checkbox" disabled /><span>@task.Title</span></label>
+                                        <div class="task-heading">
+                                            <label><input type="checkbox" disabled /><span>@task.Title</span></label>
+                                            <a asp-page="/Tasks/Edit" asp-route-taskId="@task.TaskId"
+                                               aria-label="Edit @task.Title">Edit</a>
+                                        </div>
                                         @if (!string.IsNullOrEmpty(task.Description))
                                         {
                                             <p class="task-description">@task.Description</p>

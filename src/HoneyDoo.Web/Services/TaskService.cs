@@ -33,11 +33,27 @@ namespace HoneyDoo.Web.Services
                 .SingleOrDefaultAsync(t => t.HouseholdId == householdId && t.TaskId == taskId);
         }
 
-        // Create and save a new household task
-        public async Task<TaskItem> CreateTaskAsync(
+        public async Task<TaskItem?> UpdateTaskAsync(
             int householdId,
+            int taskId,
             string title,
             string? description = null)
+        {
+            var task = await _db.Tasks
+                .AsTracking()
+                .SingleOrDefaultAsync(t => t.HouseholdId == householdId && t.TaskId == taskId);
+
+            if (task is null) return null;
+
+            var trimmedTitle = ValidateTaskText(title, description);
+            task.Title = trimmedTitle;
+            task.Description = description;
+            await _db.SaveChangesAsync();
+
+            return task;
+        }
+
+        private static string ValidateTaskText(string title, string? description)
         {
             if (string.IsNullOrWhiteSpace(title))
             {
@@ -57,6 +73,17 @@ namespace HoneyDoo.Web.Services
                 throw new ArgumentException(
                     $"Task description exceeds {MaxDescriptionLength} UTF-16 code units.", nameof(description));
             }
+
+            return trimmedTitle;
+        }
+
+        // Create and save a new household task
+        public async Task<TaskItem> CreateTaskAsync(
+            int householdId,
+            string title,
+            string? description = null)
+        {
+            var trimmedTitle = ValidateTaskText(title, description);
 
             bool householdExists = await _db.Households
                 .AnyAsync(h => h.HouseholdId == householdId);
