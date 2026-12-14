@@ -1,0 +1,24 @@
+@page "{taskId:int}"
+@model HoneyDoo.Web.Pages.Tasks.DueDateModel
+@{
+    ViewData["Title"] = "Due date - HoneyDoo";
+}
+
+<section class="dashboard task-create">
+    <div class="dashboard-panel">
+        <h1>Set due date</h1>
+        <p class="task-delete-title">@Model.TaskTitle</p>
+        <form method="post">
+            <div class="task-input">
+                <label asp-for="DueDate">Due date (optional)</label>
+                <input asp-for="DueDate" type="date" aria-describedby="date-hint date-error" />
+                <span id="date-hint">Leave the date blank and save to remove it.</span>
+                <span asp-validation-for="DueDate" id="date-error"></span>
+            </div>
+            <div class="actions">
+                <button type="submit" class="primary-action">Save</button>
+                <a asp-page="/Dashboard" class="secondary-action">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
