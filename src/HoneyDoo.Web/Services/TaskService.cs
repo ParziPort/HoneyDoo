@@ -53,6 +53,17 @@ namespace HoneyDoo.Web.Services
             return task;
         }
 
+        public async Task<bool> SetTaskDueDateAsync(int householdId, int taskId, DateOnly? dueDate)
+        {
+            // Recheck scope in the write and leave every other column to its own workflow.
+            var storedDate = dueDate?.ToDateTime(TimeOnly.MinValue);
+            var updated = await _db.Tasks
+                .Where(t => t.HouseholdId == householdId && t.TaskId == taskId)
+                .ExecuteUpdateAsync(update => update.SetProperty(t => t.DueDate, storedDate));
+
+            return updated == 1;
+        }
+
         public async Task<bool> DeleteTaskAsync(int householdId, int taskId)
         {
             // Check scope in the DELETE itself, even if the task moved after confirmation opened.
@@ -91,7 +102,8 @@ namespace HoneyDoo.Web.Services
         public async Task<TaskItem> CreateTaskAsync(
             int householdId,
             string title,
-            string? description = null)
+            string? description = null,
+            DateOnly? dueDate = null)
         {
             var trimmedTitle = ValidateTaskText(title, description);
 
@@ -108,7 +120,8 @@ namespace HoneyDoo.Web.Services
             {
                 HouseholdId = householdId,
                 Title = trimmedTitle,
-                Description = description
+                Description = description,
+                DueDate = dueDate?.ToDateTime(TimeOnly.MinValue)
             };
 
             _db.Tasks.Add(task);
