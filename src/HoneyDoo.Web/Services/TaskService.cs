@@ -53,6 +53,16 @@ namespace HoneyDoo.Web.Services
             return task;
         }
 
+        public async Task<bool> DeleteTaskAsync(int householdId, int taskId)
+        {
+            // Check scope in the DELETE itself, even if the task moved after confirmation opened.
+            var deleted = await _db.Tasks
+                .Where(t => t.HouseholdId == householdId && t.TaskId == taskId)
+                .ExecuteDeleteAsync();
+
+            return deleted == 1;
+        }
+
         private static string ValidateTaskText(string title, string? description)
         {
             if (string.IsNullOrWhiteSpace(title))
