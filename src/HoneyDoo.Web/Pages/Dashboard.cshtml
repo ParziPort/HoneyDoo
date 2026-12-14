@@ -103,8 +103,12 @@
                                     <td>
                                         <div class="task-heading">
                                             <label><input type="checkbox" disabled /><span>@task.Title</span></label>
-                                            <a asp-page="/Tasks/Edit" asp-route-taskId="@task.TaskId"
-                                               aria-label="Edit @task.Title">Edit</a>
+                                            <span class="task-actions">
+                                                <a asp-page="/Tasks/Edit" asp-route-taskId="@task.TaskId"
+                                                   aria-label="Edit @task.Title">Edit</a>
+                                                <a asp-page="/Tasks/Delete" asp-route-taskId="@task.TaskId"
+                                                   aria-label="Delete @task.Title">Delete</a>
+                                            </span>
                                         </div>
                                         @if (!string.IsNullOrEmpty(task.Description))
                                         {
