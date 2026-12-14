@@ -35,6 +35,28 @@ namespace HoneyDoo.Web.Migrations
                     b.ToTable("Households");
                 });
 
+            modelBuilder.Entity("HoneyDoo.Web.Models.HouseholdMember", b =>
+                {
+                    b.Property<int>("HouseholdId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("HouseholdId", "UserId");
+
+                    b.ToTable("HouseholdMembers");
+                });
+
             modelBuilder.Entity("HoneyDoo.Web.Models.TaskItem", b =>
                 {
                     b.Property<int>("TaskId")
@@ -76,6 +98,17 @@ namespace HoneyDoo.Web.Migrations
                     b.HasIndex("HouseholdId");
 
                     b.ToTable("Tasks");
+                });
+
+            modelBuilder.Entity("HoneyDoo.Web.Models.HouseholdMember", b =>
+                {
+                    b.HasOne("HoneyDoo.Web.Models.Household", "Household")
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Household");
                 });
 
             modelBuilder.Entity("HoneyDoo.Web.Models.TaskItem", b =>

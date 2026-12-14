@@ -1,3 +1,4 @@
+
 using HoneyDoo.Web.Data;
 using HoneyDoo.Web.Services;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,12 @@ builder.Services.AddDbContext<HoneyDooDbContext>(options =>
 
 // Register the task service
 builder.Services.AddScoped<TaskService>();
+
+// Register the demo household service
 builder.Services.AddScoped<DemoHousehold>();
+
+// Sprint 2: Register household membership service
+builder.Services.AddScoped<HouseholdMemberService>();
 
 var app = builder.Build();
 
