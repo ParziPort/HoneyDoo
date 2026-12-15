@@ -353,6 +353,11 @@ p { margin: 0 0 1rem; }
 }
 
 .dashboard-task-table td:first-child { overflow-wrap: anywhere; }
+.task-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.task-heading a { flex-shrink: 0; font-weight: 650; text-underline-offset: .18em; }
+.task-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem .8rem; }
+.task-delete-title { overflow-wrap: anywhere; font-weight: 650; }
+.dashboard .delete-action { color: white; background: #8a281b; border-color: #8a281b; }
 .task-description { margin: .35rem 0 0 2rem; white-space: pre-wrap; }
 .task-create { max-width: 38rem; margin-inline: auto; }
 .task-create h1 { margin-bottom: 1.25rem; }

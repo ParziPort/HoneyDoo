@@ -1,4 +1,5 @@
 ﻿@page
+@using HoneyDoo.Web.Pages.Tasks
 @model HoneyDoo.Web.Pages.DashboardModel
 @{
     ViewData["Title"] = "Dashboard - HoneyDoo";
@@ -101,14 +102,24 @@
                             {
                                 <tr>
                                     <td>
-                                        <label><input type="checkbox" disabled /><span>@task.Title</span></label>
+                                        <div class="task-heading">
+                                            <label><input type="checkbox" disabled /><span>@task.Title</span></label>
+                                            <span class="task-actions">
+                                                <a asp-page="/Tasks/Edit" asp-route-taskId="@task.TaskId"
+                                                   aria-label="Edit @task.Title">Edit</a>
+                                                <a asp-page="/Tasks/DueDate" asp-route-taskId="@task.TaskId"
+                                                   aria-label="Due date for @task.Title">Due date</a>
+                                                <a asp-page="/Tasks/Delete" asp-route-taskId="@task.TaskId"
+                                                   aria-label="Delete @task.Title">Delete</a>
+                                            </span>
+                                        </div>
                                         @if (!string.IsNullOrEmpty(task.Description))
                                         {
                                             <p class="task-description">@task.Description</p>
                                         }
                                     </td>
                                     <td>@(task.AssignedUserId is null ? "Unassigned" : "Assigned")</td>
-                                    <td>@(task.DueDate?.ToShortDateString() ?? "—")</td>
+                                    <td>@(DueDateInput.Format(task.DueDate) ?? "—")</td>
                                     <td><span class="status @(task.Status == "Pending" ? "pending" : "")">@task.Status</span></td>
                                 </tr>
                             }

@@ -1,0 +1,17 @@
+@page "{taskId:int}"
+@model HoneyDoo.Web.Pages.Tasks.DeleteModel
+@{
+    ViewData["Title"] = "Delete task - HoneyDoo";
+}
+
+<section class="dashboard task-create">
+    <div class="dashboard-panel">
+        <h1>Delete task?</h1>
+        <p class="task-delete-title">@Model.TaskTitle</p>
+        <p>This will permanently remove the task from your household. You can’t undo this.</p>
+        <form method="post" class="actions">
+            <button type="submit" class="delete-action">Delete</button>
+            <a asp-page="/Dashboard" class="secondary-action">Cancel</a>
+        </form>
+    </div>
+</section>
