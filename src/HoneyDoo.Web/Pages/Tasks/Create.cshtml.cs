@@ -13,18 +13,22 @@ public class CreateModel(TaskService tasks, DemoHousehold demo) : PageModel
     [BindProperty, FromForm, DisplayFormat(ConvertEmptyStringToNull = false)]
     public string? Description { get; set; }
 
+    public string? DueDate { get; private set; }
+
     public async Task<IActionResult> OnGetAsync() =>
         await demo.GetIdAsync() is null ? NotFound() : Page();
 
-    public async Task<IActionResult> OnPostAsync()
+    public async Task<IActionResult> OnPostAsync(IFormCollection form)
     {
         var householdId = await demo.GetIdAsync();
         if (householdId is null) return NotFound();
+        DueDate = form[nameof(DueDate)];
+        var date = DueDateInput.Parse(DueDate, ModelState, allowOmission: true);
         if (!ModelState.IsValid) return Page();
 
         try
         {
-            await tasks.CreateTaskAsync(householdId.Value, Title ?? string.Empty, Description);
+            await tasks.CreateTaskAsync(householdId.Value, Title ?? string.Empty, Description, date);
             return RedirectToPage("/Dashboard");
         }
         catch (ArgumentException error) when (error.ParamName == "title")
