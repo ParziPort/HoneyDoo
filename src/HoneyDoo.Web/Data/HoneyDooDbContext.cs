@@ -19,6 +19,9 @@ namespace HoneyDoo.Web.Data
         // Sprint 2: Household membership
         public DbSet<HouseholdMember> HouseholdMembers { get; set; }
 
+        // Sprint 2: User registration
+        public DbSet<UserAccount> UserAccounts { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -60,6 +63,30 @@ namespace HoneyDoo.Web.Data
                 .Property(hm => hm.Role)
                 .IsRequired()
                 .HasMaxLength(50);
+
+            // Sprint 2: User accounts
+            modelBuilder.Entity<UserAccount>()
+                .HasKey(u => u.UserId);
+
+            modelBuilder.Entity<UserAccount>()
+                .Property(u => u.UserId)
+                .HasMaxLength(450);
+
+            modelBuilder.Entity<UserAccount>()
+                .Property(u => u.FirstName)
+                .IsRequired();
+
+            modelBuilder.Entity<UserAccount>()
+                .Property(u => u.Email)
+                .IsRequired();
+
+            modelBuilder.Entity<UserAccount>()
+                .HasIndex(u => u.Email)
+                .IsUnique();
+
+            modelBuilder.Entity<UserAccount>()
+                .Property(u => u.PasswordHash)
+                .IsRequired();
         }
     }
 }
