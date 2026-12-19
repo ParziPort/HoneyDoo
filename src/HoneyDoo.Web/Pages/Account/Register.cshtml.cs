@@ -53,6 +53,15 @@ namespace HoneyDoo.Web.Pages.Account
             // Remove extra spaces and make the email lowercase.
             string email = Email.Trim().ToLowerInvariant();
 
+            // Validate the email after removing extra spaces.
+            if (!new EmailAddressAttribute().IsValid(email))
+            {
+                ModelState.AddModelError("Email",
+                    "Enter a valid email address.");
+
+                return Page();
+            }
+
             // Check if the email is already registered.
             if (_context.UserAccounts.Any(u => u.Email == email))
             {

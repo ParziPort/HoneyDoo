@@ -263,5 +263,92 @@ namespace HoneyDoo.Web.Tests
             using var checkDb = new HoneyDooDbContext(options);
             Assert.Empty(checkDb.UserAccounts);
         }
+
+        [Theory]
+        [InlineData(" @example.com")]
+        [InlineData("person@ ")]
+        public void CannotRegisterWithInvalidTrimmedEmail(string email)
+        {
+            // Create a temporary SQLite database.
+            using var connection =
+                new SqliteConnection("Data Source=:memory:");
+
+            connection.Open();
+
+            var options =
+                new DbContextOptionsBuilder<HoneyDooDbContext>()
+                    .UseSqlite(connection)
+                    .Options;
+
+            using var db = new HoneyDooDbContext(options);
+            db.Database.EnsureCreated();
+
+            // Enter an email that becomes invalid after trimming.
+            var register = new RegisterModel(db)
+            {
+                FirstName = "Test",
+                Email = email,
+                Password = "TestPass123!",
+                ConfirmPassword = "TestPass123!"
+            };
+
+            // Attempt to register the account.
+            var result = register.OnPost();
+
+            // Verify registration was rejected.
+            Assert.IsType<Microsoft.AspNetCore.Mvc.RazorPages.PageResult>(result);
+            Assert.False(register.ModelState.IsValid);
+
+            // Verify the email field displays the correct error.
+            Assert.Contains(register.ModelState["Email"]!.Errors,
+                error => error.ErrorMessage == "Enter a valid email address.");
+
+            // Confirm no account was saved.
+            using var checkDb = new HoneyDooDbContext(options);
+            Assert.Empty(checkDb.UserAccounts);
+        }
+
+        [Fact]
+        public void CanRegisterWithSpacesAroundEmail()
+        {
+            // Create a temporary SQLite database.
+            using var connection =
+                new SqliteConnection("Data Source=:memory:");
+
+            connection.Open();
+
+            var options =
+                new DbContextOptionsBuilder<HoneyDooDbContext>()
+                    .UseSqlite(connection)
+                    .Options;
+
+            using var db = new HoneyDooDbContext(options);
+            db.Database.EnsureCreated();
+
+            // Enter a valid email with extra spaces and uppercase letters.
+            var register = new RegisterModel(db)
+            {
+                FirstName = "Test",
+                Email = " Test@Example.com ",
+                Password = "TestPass123!",
+                ConfirmPassword = "TestPass123!"
+            };
+
+            // Submit the registration.
+            var result = register.OnPost();
+
+            // Verify registration was successful.
+            Assert.True(register.ModelState.IsValid);
+
+            // Verify the email was stored correctly.
+            using var checkDb = new HoneyDooDbContext(options);
+            var user = Assert.Single(checkDb.UserAccounts);
+
+            Assert.Equal("test@example.com", user.Email);
+
+            // Verify the redirect to the login page.
+            var redirect = Assert.IsType<RedirectToPageResult>(result);
+            Assert.Equal("/Account/Login", redirect.PageName);
+        }
     }
 }
