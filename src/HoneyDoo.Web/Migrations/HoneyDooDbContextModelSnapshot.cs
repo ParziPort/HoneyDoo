@@ -100,6 +100,32 @@ namespace HoneyDoo.Web.Migrations
                     b.ToTable("Tasks");
                 });
 
+            modelBuilder.Entity("HoneyDoo.Web.Models.UserAccount", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.ToTable("UserAccounts");
+                });
+
             modelBuilder.Entity("HoneyDoo.Web.Models.HouseholdMember", b =>
                 {
                     b.HasOne("HoneyDoo.Web.Models.Household", "Household")
