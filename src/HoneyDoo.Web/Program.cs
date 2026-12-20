@@ -2,11 +2,26 @@
 using HoneyDoo.Web.Data;
 using HoneyDoo.Web.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Register Razor Pages
-builder.Services.AddRazorPages();
+// Register Razor Pages and restrict access to signed-in users.
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AuthorizePage("/Dashboard");
+    options.Conventions.AuthorizeFolder("/Tasks");
+});
+
+// Configure cookie-based authentication.
+builder.Services.AddAuthentication(
+    CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Login";
+    });
+
+builder.Services.AddAuthorization();
 
 // Register the HoneyDoo SQLite database
 builder.Services.AddDbContext<HoneyDooDbContext>(options =>
@@ -26,6 +41,12 @@ var app = builder.Build();
 
 // Configure the application
 app.UseStaticFiles();
+app.UseRouting();
+
+// Enable authentication and authorization.
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapRazorPages();
 app.Run();
 

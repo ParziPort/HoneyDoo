@@ -8,24 +8,28 @@
     <h1>Welcome.</h1>
     <p>Sign in to manage your household.</p>
 
-<form method="post">
-    <div class="form-group">
-        <label for="username">Username</label>
-        <input type="text" id="username"
-        placeholder="Enter your username" required />
-    </div>
-    <div class="form-group">
-        <label for="Password">Password</label>
-        <input type="password" id="Password"
-        placeholder="Enter your password" required />
-    </div>
-    <button type="submit" class="primary-action">Sign In</button>
-</form>
-<p>
-    Don't have an account?
-    <a asp-page="/Account/Register">Create an account</a>
-</p>
-<p class="build-notice">
-        Development preview. Authentication is not yet implemented.
-</p>
+    <form method="post" novalidate>
+        <div class="form-group">
+            <label asp-for="Email">Email Address</label>
+            <input asp-for="Email" type="email" />
+            <span asp-validation-for="Email"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Password">Password</label>
+            <input asp-for="Password" type="password" />
+            <span asp-validation-for="Password"></span>
+        </div>
+
+        <div asp-validation-summary="ModelOnly"></div>
+
+        <button type="submit" class="primary-action">
+            Sign In
+        </button>
+    </form>
+
+    <p>
+        Don't have an account?
+        <a asp-page="/Account/Register">Create an account</a>
+    </p>
 </section>

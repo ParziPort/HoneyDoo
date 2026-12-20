@@ -52,6 +52,9 @@ public sealed class DashboardWorkflowTests : IAsyncLifetime
             builder.UseSetting("Demo:HouseholdId", household ?? "");
             builder.UseSetting("ConnectionStrings:HoneyDooConnection", connection ?? Connection);
             builder.ConfigureServices(services => services.AddDataProtection().UseEphemeralDataProtectionProvider());
+
+            // Simulate a signed-in user for dashboard testing.
+            TestAuthHandler.Configure(builder);
         });
 
     private static HttpClient Browser(WebApplicationFactory<Program> host) =>
