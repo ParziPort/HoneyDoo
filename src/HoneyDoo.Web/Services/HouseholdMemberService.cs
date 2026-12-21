@@ -1,6 +1,7 @@
 ﻿
 using HoneyDoo.Web.Data;
 using HoneyDoo.Web.Models;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace HoneyDoo.Web.Services
@@ -89,7 +90,8 @@ namespace HoneyDoo.Web.Services
                     m.UserId == userId);
         }
 
-        // Remove an existing household membership.
+        // PB-017: Remove a household member only when
+        // they have no tasks assigned in that household.
         public async Task<bool> RemoveMemberAsync(
             int householdId,
             string userId)
@@ -103,10 +105,47 @@ namespace HoneyDoo.Web.Services
             if (member == null)
                 return false;
 
-            _db.HouseholdMembers.Remove(member);
-            await _db.SaveChangesAsync();
+            // Check assignments in this household only.
+            // The same user may belong to other households.
+            bool hasAssignedTasks = await _db.Tasks
+                .AnyAsync(t =>
+                    t.HouseholdId == householdId &&
+                    t.AssignedUserId == userId);
 
-            return true;
+            if (hasAssignedTasks)
+            {
+                throw new InvalidOperationException(
+                    "This member still has assigned tasks. " +
+                    "Reassign or unassign their tasks before " +
+                    "removing them from the household.");
+            }
+
+            _db.HouseholdMembers.Remove(member);
+
+            try
+            {
+                await _db.SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateException ex)
+                when (ex.InnerException is SqliteException sqlite &&
+                      sqlite.SqliteErrorCode == 19 &&
+                      sqlite.SqliteExtendedErrorCode == 787)
+            {
+                // Another operation may have assigned a task
+                // after our check but before the DELETE.
+                // The database foreign key prevents removal.
+                //
+                // Restore the tracked entity state so this
+                // context does not retain a pending deletion.
+                _db.Entry(member).State = EntityState.Unchanged;
+
+                throw new InvalidOperationException(
+                    "This member cannot be removed because " +
+                    "they have assigned tasks. Reassign or " +
+                    "unassign those tasks first.",
+                    ex);
+            }
         }
 
         // Validate household identifiers.
