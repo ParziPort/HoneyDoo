@@ -46,45 +46,64 @@ namespace HoneyDoo.Web.Services
         {
             var task = await _db.Tasks
                 .AsTracking()
-                .SingleOrDefaultAsync(t => t.HouseholdId == householdId && t.TaskId == taskId);
+                .SingleOrDefaultAsync(t =>
+                    t.HouseholdId == householdId &&
+                    t.TaskId == taskId);
 
             if (task is null) return null;
 
             var trimmedTitle = ValidateTaskText(title, description);
             task.Title = trimmedTitle;
             task.Description = description;
+
             await _db.SaveChangesAsync();
 
             return task;
         }
 
-        public async Task<bool> SetTaskDueDateAsync(int householdId, int taskId, DateOnly? dueDate)
+        public async Task<bool> SetTaskDueDateAsync(
+            int householdId,
+            int taskId,
+            DateOnly? dueDate)
         {
-            // Recheck scope in the write and leave every other column to its own workflow.
+            // Recheck scope in the write and leave every
+            // other column to its own workflow.
             var storedDate = dueDate?.ToDateTime(TimeOnly.MinValue);
+
             var updated = await _db.Tasks
-                .Where(t => t.HouseholdId == householdId && t.TaskId == taskId)
-                .ExecuteUpdateAsync(update => update.SetProperty(t => t.DueDate, storedDate));
+                .Where(t =>
+                    t.HouseholdId == householdId &&
+                    t.TaskId == taskId)
+                .ExecuteUpdateAsync(update =>
+                    update.SetProperty(t => t.DueDate, storedDate));
 
             return updated == 1;
         }
 
-        public async Task<bool> DeleteTaskAsync(int householdId, int taskId)
+        public async Task<bool> DeleteTaskAsync(
+            int householdId,
+            int taskId)
         {
-            // Check scope in the DELETE itself, even if the task moved after confirmation opened.
+            // Check scope in the DELETE itself, even if
+            // the task moved after confirmation opened.
             var deleted = await _db.Tasks
-                .Where(t => t.HouseholdId == householdId && t.TaskId == taskId)
+                .Where(t =>
+                    t.HouseholdId == householdId &&
+                    t.TaskId == taskId)
                 .ExecuteDeleteAsync();
 
             return deleted == 1;
         }
 
-        private static string ValidateTaskText(string title, string? description)
+        private static string ValidateTaskText(
+            string title,
+            string? description)
         {
             if (string.IsNullOrWhiteSpace(title))
             {
                 throw new ArgumentException(
-                    "Task title is required.", nameof(title));
+                    "Task title is required.",
+                    nameof(title));
             }
 
             var trimmedTitle = title.Trim();
@@ -106,7 +125,7 @@ namespace HoneyDoo.Web.Services
             return trimmedTitle;
         }
 
-        // Create and save a new household task
+        // Create and save a new household task.
         public async Task<TaskItem> CreateTaskAsync(
             int householdId,
             string title,
@@ -121,7 +140,8 @@ namespace HoneyDoo.Web.Services
             if (!householdExists)
             {
                 throw new ArgumentException(
-                    "Household does not exist.", nameof(householdId));
+                    "Household does not exist.",
+                    nameof(householdId));
             }
 
             var task = new TaskItem
@@ -184,9 +204,41 @@ namespace HoneyDoo.Web.Services
                     nameof(userId));
             }
 
+            // PB-017: Preserve the existing tracked assignment
+            // and its modification status before attempting
+            // the database update.
+            //
+            // This matters when another DbContext removes
+            // the membership after our membership check
+            // but before our assignment is saved.
+            _db.ChangeTracker.DetectChanges();
+
+            var assignmentProperty = _db.Entry(task)
+                .Property(t => t.AssignedUserId);
+
+            string? previousAssignment = task.AssignedUserId;
+            bool wasModified = assignmentProperty.IsModified;
+
             task.AssignedUserId = trimmedUserId;
 
-            await _db.SaveChangesAsync();
+            try
+            {
+                await _db.SaveChangesAsync();
+            }
+            catch
+            {
+                // Restore only the failed assignment.
+                // Do not detach the task, clear the context,
+                // or discard unrelated pending edits.
+                //
+                // Without this correction, a rejected
+                // assignment could be saved unexpectedly
+                // by a later unrelated SaveChanges call.
+                task.AssignedUserId = previousAssignment;
+                assignmentProperty.IsModified = wasModified;
+
+                throw;
+            }
 
             return task;
         }
