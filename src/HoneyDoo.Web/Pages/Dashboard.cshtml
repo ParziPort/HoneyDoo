@@ -129,6 +129,18 @@
                                                 <button type="submit" aria-label="Start @task.Title">Start</button>
                                             </form>
                                         }
+                                        else if (task.Status == "In Progress")
+                                        {
+                                            <form method="post" asp-page-handler="CompleteTask" asp-route-taskId="@task.TaskId">
+                                                <button type="submit" aria-label="Complete @task.Title">Complete</button>
+                                            </form>
+                                        }
+                                        else if (task.Status == "Completed")
+                                        {
+                                            <form method="post" asp-page-handler="ReopenTask" asp-route-taskId="@task.TaskId">
+                                                <button type="submit" aria-label="Reopen @task.Title">Reopen</button>
+                                            </form>
+                                        }
                                     </td>
                                 </tr>
                             }

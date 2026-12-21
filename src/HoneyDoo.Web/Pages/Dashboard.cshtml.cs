@@ -20,6 +20,30 @@ namespace HoneyDoo.Web.Pages
             return RedirectToPage("/Dashboard");
         }
 
+        public async Task<IActionResult> OnPostCompleteTaskAsync(int taskId)
+        {
+            var householdId = await demo.GetIdAsync();
+            if (householdId is null)
+                return NotFound();
+
+            if (!await tasks.CompleteTaskAsync(householdId.Value, taskId))
+                return NotFound();
+
+            return RedirectToPage("/Dashboard");
+        }
+
+        public async Task<IActionResult> OnPostReopenTaskAsync(int taskId)
+        {
+            var householdId = await demo.GetIdAsync();
+            if (householdId is null)
+                return NotFound();
+
+            if (!await tasks.ReopenTaskAsync(householdId.Value, taskId))
+                return NotFound();
+
+            return RedirectToPage("/Dashboard");
+        }
+
         public async Task OnGetAsync()
         {
             var householdId = await demo.GetIdAsync();
