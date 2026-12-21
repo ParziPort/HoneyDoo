@@ -120,7 +120,16 @@
                                     </td>
                                     <td>@(task.AssignedUserId is null ? "Unassigned" : "Assigned")</td>
                                     <td>@(DueDateInput.Format(task.DueDate) ?? "—")</td>
-                                    <td><span class="status @(task.Status == "Pending" ? "pending" : "")">@task.Status</span></td>
+                                    <td>
+                                        <span class="status @(task.Status == "Pending" ? "pending" : "")">@(task.Status == "Pending" ? "Not Started" : task.Status)</span>
+
+                                        @if (task.Status == "Pending")
+                                        {
+                                            <form method="post" asp-page-handler="StartTask" asp-route-taskId="@task.TaskId">
+                                                <button type="submit" aria-label="Start @task.Title">Start</button>
+                                            </form>
+                                        }
+                                    </td>
                                 </tr>
                             }
                         }

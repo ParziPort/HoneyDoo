@@ -80,6 +80,19 @@ namespace HoneyDoo.Web.Services
             return updated == 1;
         }
 
+        // Only start pending tasks in the current household.
+        public async Task<bool> StartTaskAsync(int householdId, int taskId)
+        {
+            var updated = await _db.Tasks
+                .Where(t => t.HouseholdId == householdId &&
+                            t.TaskId == taskId &&
+                            t.Status == "Pending")
+                .ExecuteUpdateAsync(update =>
+                    update.SetProperty(t => t.Status, "In Progress"));
+
+            return updated == 1;
+        }
+
         public async Task<bool> DeleteTaskAsync(
             int householdId,
             int taskId)

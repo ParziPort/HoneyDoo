@@ -1,12 +1,24 @@
 using HoneyDoo.Web.Models;
 using HoneyDoo.Web.Services;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc;
 
 namespace HoneyDoo.Web.Pages
 {
     public class DashboardModel(TaskService tasks, DemoHousehold demo) : PageModel
     {
         public IReadOnlyList<TaskItem>? Tasks { get; private set; }
+
+        public async Task<IActionResult> OnPostStartTaskAsync(int taskId)
+        {
+            var householdId = await demo.GetIdAsync();
+            if (householdId is null) return NotFound();
+
+            if (!await tasks.StartTaskAsync(householdId.Value, taskId))
+                return NotFound();
+
+            return RedirectToPage("/Dashboard");
+        }
 
         public async Task OnGetAsync()
         {
