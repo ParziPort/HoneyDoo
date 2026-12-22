@@ -355,7 +355,43 @@ p { margin: 0 0 1rem; }
     .dashboard-task-table tr:last-child td {
         border-bottom: none;
     }
-  
+
+/* Logout button */
+nav .logout-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.55rem;
+    background: transparent;
+    border: none;
+    border-radius: 0.4rem;
+    font: inherit;
+    color: var(--green);
+    cursor: pointer;
+}
+
+    nav .logout-button:hover {
+        background: #edf1e8;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    nav .logout-button:focus-visible {
+        outline: 3px solid #965700;
+        outline-offset: 4px;
+    }
+
+/* Login validation summary */
+.login-panel .validation-summary-errors {
+    color: #8a281b;
+    font-size: 0.9rem;
+}
+
+    .login-panel .validation-summary-errors ul {
+        list-style: none;
+        padding: 0;
+        margin: 0.5rem 0;
+    }
 
 .task-date {
     font-size: 0.9rem;

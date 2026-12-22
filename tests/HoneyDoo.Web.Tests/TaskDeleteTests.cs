@@ -113,6 +113,9 @@ public sealed class TaskDeleteTests : IAsyncLifetime
             builder.UseSetting("Demo:HouseholdId", household);
             builder.UseSetting("ConnectionStrings:HoneyDooConnection", connection ?? Connection);
             builder.ConfigureServices(services => services.AddDataProtection().UseEphemeralDataProtectionProvider());
+
+            // Simulate a signed-in user for task deletion testing.
+            TestAuthHandler.Configure(builder);
         });
 
     private static HttpClient Browser(WebApplicationFactory<Program> host) =>

@@ -52,6 +52,9 @@ public sealed class DashboardWorkflowTests : IAsyncLifetime
             builder.UseSetting("Demo:HouseholdId", household ?? "");
             builder.UseSetting("ConnectionStrings:HoneyDooConnection", connection ?? Connection);
             builder.ConfigureServices(services => services.AddDataProtection().UseEphemeralDataProtectionProvider());
+
+            // Simulate a signed-in user for dashboard testing.
+            TestAuthHandler.Configure(builder);
         });
 
     private static HttpClient Browser(WebApplicationFactory<Program> host) =>
@@ -150,7 +153,7 @@ public sealed class DashboardWorkflowTests : IAsyncLifetime
     [InlineData("Development", "0", true)]
     [InlineData("Development", "999", true)]
     [InlineData("Development", "41", false)]
-    public async Task UnavailableDemoDeniesBothPagesAndEvenATokenBearingPost(string env, string? id, bool validFile)
+    public async Task UnavailableDemoShowsDashboardAndDeniesTaskAccess(string env, string? id, bool validFile)
     {
         // A real database without the demo filename must stay separate even if it has this household ID.
         var nonDemo = Path.Combine(folder, "ordinary.db");
@@ -159,12 +162,21 @@ public sealed class DashboardWorkflowTests : IAsyncLifetime
         using var host = Host(env, id, selected);
         using var client = Browser(host);
         using var dashboard = await client.GetAsync("/Dashboard?HouseholdId=83");
-        Assert.Equal(HttpStatusCode.NotFound, dashboard.StatusCode);
-        Assert.DoesNotContain(OtherTitle, await dashboard.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, dashboard.StatusCode);
+
+        string html = await dashboard.Content.ReadAsStringAsync();
+
+        Assert.Contains("You have successfully signed in.", html);
+        Assert.DoesNotContain(OtherTitle, html);
+        Assert.DoesNotContain("My Pending Tasks", html);
+
         using var form = await client.GetAsync("/Tasks/Create");
         Assert.Equal(HttpStatusCode.NotFound, form.StatusCode);
+
         var token = await Token(client, "/Account/Login");
         using var denied = await Post(client, "Must not persist", "", token, true);
+
         Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
         await using var db = new HoneyDooDbContext(new DbContextOptionsBuilder<HoneyDooDbContext>().UseSqlite(selected).Options);
         Assert.Equal(1, await db.Tasks.CountAsync());
@@ -196,8 +208,16 @@ public sealed class DashboardWorkflowTests : IAsyncLifetime
         using var host = Host(connection: connection);
         using var client = Browser(host);
         using var dashboard = await client.GetAsync("/Dashboard");
-        Assert.Equal(HttpStatusCode.NotFound, dashboard.StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, dashboard.StatusCode);
+
+        string html = await dashboard.Content.ReadAsStringAsync();
+
+        Assert.Contains("You have successfully signed in.", html);
+        Assert.DoesNotContain("My Pending Tasks", html);
+
         using var denied = await Post(client, "Do not insert", "", await Token(client, "/Account/Login"));
+
         Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
         Assert.False(File.Exists(missingPath));
     }

@@ -46,10 +46,12 @@ namespace HoneyDoo.Web.Pages
 
         public async Task OnGetAsync()
         {
+            // Check whether a demo household is available.
             var householdId = await demo.GetIdAsync();
+
+            // Allow the dashboard to load without household task data.
             if (householdId is null)
             {
-                Response.StatusCode = StatusCodes.Status404NotFound;
                 return;
             }
 
