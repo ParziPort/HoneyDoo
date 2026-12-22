@@ -23,163 +23,174 @@
         }
     </section>
 
-    <p class="build-notice">
-        @(Model.Tasks is null ? "The local task demo is unavailable." : "Showing saved tasks for the demo household.")
-        Personal totals, completed-today totals, progress and members are samples.
-    </p>
+    @if (Model.Tasks is null)
+    {
+        <p class="build-notice">
+            You have successfully signed in.
+            Household tasks will be available once a household is configured.
+        </p>
+    }
+    else
+    {
+        <p class="build-notice">
+            Showing saved tasks for the demo household.
+            Personal totals, completed-today totals, progress and members are samples.
+        </p>
+    }
+    @if (Model.Tasks is not null)
+    {
+        <section class="dashboard-summary">
 
-    <section class="dashboard-summary">
+            <article class="summary-card">
+                <h2>My Pending Tasks</h2>
+                <p>3</p>
+            </article>
 
-        <article class="summary-card">
-            <h2>My Pending Tasks</h2>
-            <p>3</p>
-        </article>
+            <article class="summary-card">
+                <h2>Household Tasks</h2>
+                <p>@(Model.Tasks?.Count.ToString() ?? "—")</p>
+            </article>
 
-        <article class="summary-card">
-            <h2>Household Tasks</h2>
-            <p>@(Model.Tasks?.Count.ToString() ?? "—")</p>
-        </article>
-
-        <article class="summary-card">
-            <h2>Completed Today</h2>
-            <p>5</p>
-        </article>
-
-    </section>
-
-    <div class="dashboard-content">
-
-        <section class="dashboard-panel tasks-panel">
-
-            <h2>Tasks</h2>
-
-            <div class="task-controls">
-
-                <div class="task-tabs">
-                    <button type="button" class="primary-action" disabled>
-                        My Tasks
-                    </button>
-
-                    <button type="button" class="secondary-action" disabled>
-                        Household Tasks
-                    </button>
-                </div>
-
-            </div>
-
-            <div class="task-table-container">
-
-                <table class="dashboard-task-table" aria-label="Household tasks">
-
-                    <thead>
-                        <tr>
-                            <th scope="col">
-                                <button type="button" disabled>Task</button>
-                            </th>
-
-                            <th scope="col">
-                                <button type="button" disabled>Assigned To</button>
-                            </th>
-
-                            <th scope="col">
-                                <button type="button" disabled>Due Date</button>
-                            </th>
-
-                            <th scope="col">
-                                <button type="button" disabled>Status</button>
-                            </th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @if (Model.Tasks is null || Model.Tasks.Count == 0)
-                        {
-                            <tr><td colspan="4">@(Model.Tasks is null ? "Household tasks unavailable." : "No tasks yet. Create a task to get started.")</td></tr>
-                        }
-                        else
-                        {
-                            @foreach (var task in Model.Tasks)
-                            {
-                                <tr>
-                                    <td>
-                                        <div class="task-heading">
-                                            <label><input type="checkbox" disabled /><span>@task.Title</span></label>
-                                            <span class="task-actions">
-                                                <a asp-page="/Tasks/Edit" asp-route-taskId="@task.TaskId"
-                                                   aria-label="Edit @task.Title">Edit</a>
-                                                <a asp-page="/Tasks/DueDate" asp-route-taskId="@task.TaskId"
-                                                   aria-label="Due date for @task.Title">Due date</a>
-                                                <a asp-page="/Tasks/Delete" asp-route-taskId="@task.TaskId"
-                                                   aria-label="Delete @task.Title">Delete</a>
-                                            </span>
-                                        </div>
-                                        @if (!string.IsNullOrEmpty(task.Description))
-                                        {
-                                            <p class="task-description">@task.Description</p>
-                                        }
-                                    </td>
-                                    <td>@(task.AssignedUserId is null ? "Unassigned" : "Assigned")</td>
-                                    <td>@(DueDateInput.Format(task.DueDate) ?? "—")</td>
-                                    <td><span class="status @(task.Status == "Pending" ? "pending" : "")">@task.Status</span></td>
-                                </tr>
-                            }
-                        }
-                    </tbody>
-
-                </table>
-
-            </div>
+            <article class="summary-card">
+                <h2>Completed Today</h2>
+                <p>5</p>
+            </article>
 
         </section>
 
-        <aside class="dashboard-sidebar">
+        <div class="dashboard-content">
 
-            <section class="dashboard-panel progress-panel">
+            <section class="dashboard-panel tasks-panel">
 
-                <h2>Today's Progress</h2>
+                <h2>Tasks</h2>
 
-                <p class="progress-count">5 of 8</p>
+                <div class="task-controls">
 
-                <progress value="5" max="8" aria-label="Today's progress">
-                    62.5%
-                </progress>
+                    <div class="task-tabs">
+                        <button type="button" class="primary-action" disabled>
+                            My Tasks
+                        </button>
 
-                <p>Household tasks completed today.</p>
+                        <button type="button" class="secondary-action" disabled>
+                            Household Tasks
+                        </button>
+                    </div>
+
+                </div>
+
+                <div class="task-table-container">
+
+                    <table class="dashboard-task-table" aria-label="Household tasks">
+
+                        <thead>
+                            <tr>
+                                <th scope="col">
+                                    <button type="button" disabled>Task</button>
+                                </th>
+
+                                <th scope="col">
+                                    <button type="button" disabled>Assigned To</button>
+                                </th>
+
+                                <th scope="col">
+                                    <button type="button" disabled>Due Date</button>
+                                </th>
+
+                                <th scope="col">
+                                    <button type="button" disabled>Status</button>
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @if (Model.Tasks is null || Model.Tasks.Count == 0)
+                            {
+                                <tr><td colspan="4">@(Model.Tasks is null ? "Household tasks unavailable." : "No tasks yet. Create a task to get started.")</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var task in Model.Tasks)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="task-heading">
+                                                <label><input type="checkbox" disabled /><span>@task.Title</span></label>
+                                                <span class="task-actions">
+                                                    <a asp-page="/Tasks/Edit" asp-route-taskId="@task.TaskId"
+                                                       aria-label="Edit @task.Title">Edit</a>
+                                                    <a asp-page="/Tasks/DueDate" asp-route-taskId="@task.TaskId"
+                                                       aria-label="Due date for @task.Title">Due date</a>
+                                                    <a asp-page="/Tasks/Delete" asp-route-taskId="@task.TaskId"
+                                                       aria-label="Delete @task.Title">Delete</a>
+                                                </span>
+                                            </div>
+                                            @if (!string.IsNullOrEmpty(task.Description))
+                                            {
+                                                <p class="task-description">@task.Description</p>
+                                            }
+                                        </td>
+                                        <td>@(task.AssignedUserId is null ? "Unassigned" : "Assigned")</td>
+                                        <td>@(DueDateInput.Format(task.DueDate) ?? "—")</td>
+                                        <td><span class="status @(task.Status == "Pending" ? "pending" : "")">@task.Status</span></td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+
+                    </table>
+
+                </div>
 
             </section>
 
-            <section class="dashboard-panel members-panel">
+            <aside class="dashboard-sidebar">
 
-                <h2>Household Members</h2>
+                <section class="dashboard-panel progress-panel">
 
-                <ul class="dashboard-members">
+                    <h2>Today's Progress</h2>
 
-                    <li>
-                        <span class="member-avatar">C</span>
-                        <span>Cris</span>
-                    </li>
+                    <p class="progress-count">5 of 8</p>
 
-                    <li>
-                        <span class="member-avatar">J</span>
-                        <span>Jacob</span>
-                    </li>
+                    <progress value="5" max="8" aria-label="Today's progress">
+                        62.5%
+                    </progress>
 
-                    <li>
-                        <span class="member-avatar">C</span>
-                        <span>Chris</span>
-                    </li>
+                    <p>Household tasks completed today.</p>
 
-                    <li>
-                        <span class="member-avatar">M</span>
-                        <span>Matt</span>
-                    </li>
+                </section>
 
-                </ul>
+                <section class="dashboard-panel members-panel">
 
-            </section>
+                    <h2>Household Members</h2>
 
-        </aside>
+                    <ul class="dashboard-members">
 
-    </div>
+                        <li>
+                            <span class="member-avatar">C</span>
+                            <span>Cris</span>
+                        </li>
 
+                        <li>
+                            <span class="member-avatar">J</span>
+                            <span>Jacob</span>
+                        </li>
+
+                        <li>
+                            <span class="member-avatar">C</span>
+                            <span>Chris</span>
+                        </li>
+
+                        <li>
+                            <span class="member-avatar">M</span>
+                            <span>Matt</span>
+                        </li>
+
+                    </ul>
+
+                </section>
+
+            </aside>
+
+        </div>
+    }
 </div>
