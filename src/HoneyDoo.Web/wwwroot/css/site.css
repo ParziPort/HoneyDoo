@@ -119,6 +119,16 @@ p { margin: 0 0 1rem; }
     text-align: center;
 }
 
+/* Registration validation */
+.login-panel .field-validation-error {
+    color: #8a281b;
+    font-size: 0.9rem;
+    margin-top: 0.25rem;
+}
+
+.login-panel .input-validation-error {
+    border-color: #8a281b;
+}
 
 /* Dashboard Page */
 
