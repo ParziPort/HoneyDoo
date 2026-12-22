@@ -98,7 +98,7 @@ namespace HoneyDoo.Web.Migrations
 
                     b.HasKey("TaskId");
 
-                    b.HasIndex("HouseholdId");
+                    b.HasIndex("HouseholdId", "AssignedUserId");
 
                     b.ToTable("Tasks");
                 });
@@ -147,6 +147,11 @@ namespace HoneyDoo.Web.Migrations
                         .HasForeignKey("HouseholdId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("HoneyDoo.Web.Models.HouseholdMember", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId", "AssignedUserId")
+                        .OnDelete(DeleteBehavior.ClientNoAction);
 
                     b.Navigation("Household");
                 });
