@@ -11,8 +11,13 @@ namespace HoneyDoo.Web.Tests
 {
     public class UserRegistrationIntegrationTests
     {
-        [Fact]
-        public async Task RegistrationSavesAccountAfterMigration()
+        [Theory]
+        [InlineData(" Test@Example.com ", true)]
+        [InlineData("review er@example.com", false)]
+        [InlineData("review@exam ple.com", false)]
+        [InlineData("a @gmail.com", false)]
+        public async Task RegistrationValidatesEmailAfterMigration(
+    string email, bool shouldRegister)
         {
             // Create a temporary folder and SQLite database file.
             string folder = Directory.CreateTempSubdirectory().FullName;
@@ -67,7 +72,7 @@ namespace HoneyDoo.Web.Tests
                 var form = new Dictionary<string, string>
                 {
                     ["FirstName"] = "Test",
-                    ["Email"] = " Test@Example.com ",
+                    ["Email"] = email,
                     ["Password"] = "TestPass123!",
                     ["ConfirmPassword"] = "TestPass123!",
                     ["__RequestVerificationToken"] =
@@ -78,6 +83,24 @@ namespace HoneyDoo.Web.Tests
                 using var response = await client.PostAsync(
                     "/Account/Register",
                     new FormUrlEncodedContent(form));
+
+                // Verify invalid email addresses are rejected.
+                if (!shouldRegister)
+                {
+                    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+                    string result = await response.Content.ReadAsStringAsync();
+
+                    Assert.Contains("Enter a valid email address.", result);
+
+                    // Reopen the database and verify no account was created.
+                    using (var checkDb = new HoneyDooDbContext(options))
+                    {
+                        Assert.Empty(checkDb.UserAccounts);
+                    }
+
+                    return;
+                }
 
                 // Verify the redirect to the login page.
                 Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
