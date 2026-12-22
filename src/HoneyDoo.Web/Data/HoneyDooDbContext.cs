@@ -34,6 +34,7 @@ namespace HoneyDoo.Web.Data
             modelBuilder.Entity<TaskItem>()
                 .HasKey(t => t.TaskId);
 
+            // Each task belongs to one household.
             modelBuilder.Entity<TaskItem>()
                 .HasOne(t => t.Household)
                 .WithMany()
@@ -87,6 +88,29 @@ namespace HoneyDoo.Web.Data
             modelBuilder.Entity<UserAccount>()
                 .Property(u => u.PasswordHash)
                 .IsRequired();
+            // PB-017: Task assignment integrity.
+            //
+            // An assigned user must belong to the same
+            // household as the task.
+            //
+            // AssignedUserId may be null for unassigned tasks.
+            //
+            // Prevent removal of a household membership while
+            // tasks in that household still reference the member.
+            //
+            // ClientNoAction prevents EF Core from automatically
+            // clearing tracked task assignments during deletion.
+            // The database foreign key provides protection
+            // against concurrent writes.
+            modelBuilder.Entity<TaskItem>()
+                .HasOne<HouseholdMember>()
+                .WithMany()
+                .HasForeignKey(t => new
+                {
+                    t.HouseholdId,
+                    t.AssignedUserId
+                })
+                .OnDelete(DeleteBehavior.ClientNoAction);
         }
     }
 }
