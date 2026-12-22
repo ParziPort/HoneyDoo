@@ -45,6 +45,13 @@ namespace HoneyDoo.Web.Pages.Account
             // Remove extra spaces and make the email lowercase.
             string email = Email.Trim().ToLowerInvariant();
 
+            // Apply the same post-trim validation used during registration.
+            if (!new EmailAddressAttribute().IsValid(email) || email.Any(char.IsWhiteSpace))
+            {
+                ModelState.AddModelError(nameof(Email), "Enter a valid email address.");
+                return Page();
+            }
+
             // Find the registered account.
             var user = await _context.UserAccounts
                 .FirstOrDefaultAsync(u => u.Email == email);
@@ -74,8 +81,8 @@ namespace HoneyDoo.Web.Pages.Account
             // Store the user's identity information.
             var claims = new List<Claim>
             {
-        new Claim(ClaimTypes.NameIdentifier, user.UserId),
-        new Claim(ClaimTypes.Name, user.FirstName)
+                new Claim(ClaimTypes.NameIdentifier, user.UserId),
+                new Claim(ClaimTypes.Name, user.FirstName)
             };
 
             var identity = new ClaimsIdentity(

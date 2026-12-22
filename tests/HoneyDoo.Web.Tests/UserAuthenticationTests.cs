@@ -17,8 +17,11 @@ namespace HoneyDoo.Web.Tests
         private static async Task<string> GetToken(
             HttpClient client, string page)
         {
-            string html = await client.GetStringAsync(page);
+            return TokenFrom(await client.GetStringAsync(page));
+        }
 
+        private static string TokenFrom(string html)
+        {
             var token = Regex.Match(html,
                 "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
 
@@ -30,6 +33,9 @@ namespace HoneyDoo.Web.Tests
         [Theory]
         [InlineData("/Dashboard")]
         [InlineData("/Tasks/Create")]
+        [InlineData("/Tasks/Edit/1")]
+        [InlineData("/Tasks/DueDate/1")]
+        [InlineData("/Tasks/Delete/1")]
         public async Task SignedOutUserCannotAccessProtectedPages(
             string page)
         {
@@ -60,7 +66,34 @@ namespace HoneyDoo.Web.Tests
         }
 
         [Theory]
+        [InlineData("te st@example.com")]
+        [InlineData("test@ example.com")]
+        [InlineData("test@ ")]
+        public async Task LoginRejectsInvalidEmailBeforeAccountLookup(string email)
+        {
+            using var factory = new WebApplicationFactory<Program>();
+            using var host = factory.WithWebHostBuilder(builder =>
+                builder.UseSetting("ConnectionStrings:HoneyDooConnection", "Data Source=:memory:"));
+            using var client = host.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false
+            });
+
+            // The empty database has no accounts table. Validation must run first.
+            using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Email"] = email,
+                ["Password"] = "TestPass123!",
+                ["__RequestVerificationToken"] = await GetToken(client, "/Account/Login")
+            });
+            using var response = await client.PostAsync("/Account/Login", form);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Contains("Enter a valid email address.", await response.Content.ReadAsStringAsync());
+        }
+
+        [Theory]
         [InlineData("test@example.com", "TestPass123!", true)]
+        [InlineData("  TEST@Example.com  ", "TestPass123!", true)]
         [InlineData("test@example.com", "WrongPassword123!", false)]
         [InlineData("unknown@example.com", "TestPass123!", false)]
         public async Task LoginChecksCredentials(
@@ -157,6 +190,10 @@ namespace HoneyDoo.Web.Tests
 
                     // Verify the message when no household is configured.
                     Assert.Contains("You have successfully signed in.", html);
+                    Assert.DoesNotContain("dashboard-task-table", html);
+                    Assert.DoesNotContain("href=\"/Tasks/Create\"", html);
+                    using var create = await client.GetAsync("/Tasks/Create");
+                    Assert.Equal(HttpStatusCode.NotFound, create.StatusCode);
                 }
                 else
                 {
@@ -178,6 +215,67 @@ namespace HoneyDoo.Web.Tests
                 // Remove the temporary database.
                 Directory.Delete(folder, true);
             }
+        }
+
+        private static async Task VerifyTaskLifecycle(
+            HttpClient client, DbContextOptions<HoneyDooDbContext> options)
+        {
+            const string title = "Water the basil";
+            var createPage = await client.GetStringAsync("/Tasks/Create");
+            var createForm = Assert.Single(
+                Regex.Matches(createPage, @"<form\b[^>]*>.*?</form>", RegexOptions.Singleline),
+                form => form.Value.Contains("name=\"Title\""));
+            using var fields = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Title"] = title,
+                ["__RequestVerificationToken"] = TokenFrom(createForm.Value)
+            });
+            using var created = await client.PostAsync("/Tasks/Create", fields);
+            Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+            Assert.Equal("/Dashboard", created.Headers.Location?.OriginalString);
+
+            await using var db = new HoneyDooDbContext(options);
+            var saved = await db.Tasks.AsNoTracking().SingleAsync();
+            Assert.Equal(41, saved.HouseholdId);
+            Assert.Equal(title, saved.Title);
+            Assert.Equal("Pending", saved.Status);
+            Assert.Null(saved.CompletedAt);
+
+            // Use the task's rendered action and token, never the header's Logout form.
+            async Task<TaskItem> Submit(string button, string currentLabel, string expectedStatus)
+            {
+                string page = await client.GetStringAsync("/Dashboard");
+                var row = Assert.Single(Regex.Matches(page, @"<tr\b[^>]*>.*?</tr>", RegexOptions.Singleline),
+                    r => r.Value.Contains($"<span>{title}</span>")).Value;
+                Assert.Contains($">{currentLabel}</span>", row);
+                var form = Assert.Single(Regex.Matches(row, @"<form\b[^>]*>.*?</form>", RegexOptions.Singleline)).Value;
+                Assert.Contains($"aria-label=\"{button} {title}\"", form);
+                string action = WebUtility.HtmlDecode(Regex.Match(form, "action=\"([^\"]+)\"").Groups[1].Value);
+                Assert.StartsWith("/Dashboard?", action);
+                Assert.Contains($"handler={button}Task", action);
+                Assert.Contains($"taskId={saved.TaskId}", action);
+
+                using var token = new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = TokenFrom(form)
+                });
+                using var response = await client.PostAsync(action, token);
+                Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+                Assert.Equal("/Dashboard", response.Headers.Location?.OriginalString);
+                var task = await db.Tasks.AsNoTracking().SingleAsync(t => t.TaskId == saved.TaskId);
+                Assert.Equal(expectedStatus, task.Status);
+                return task;
+            }
+
+            var started = await Submit("Start", "Not Started", "In Progress");
+            Assert.Null(started.CompletedAt);
+            var before = DateTime.UtcNow;
+            var completed = await Submit("Complete", "In Progress", "Completed");
+            Assert.NotNull(completed.CompletedAt);
+            Assert.InRange(completed.CompletedAt.Value, before, DateTime.UtcNow);
+            var reopened = await Submit("Reopen", "Completed", "In Progress");
+            Assert.Null(reopened.CompletedAt);
+            Assert.Contains($"aria-label=\"Complete {title}\"", await client.GetStringAsync("/Dashboard"));
         }
 
         [Fact]
@@ -287,6 +385,9 @@ namespace HoneyDoo.Web.Tests
                 Assert.Contains("Logout", html);
                 Assert.Contains("My Pending Tasks", html);
                 Assert.Contains("Showing saved tasks for the demo household.", html);
+
+                Assert.Contains("No tasks yet", html);
+                await VerifyTaskLifecycle(client, options);
 
                 // Get the logout verification token.
                 string logoutToken = await GetToken(
