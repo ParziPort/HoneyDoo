@@ -80,6 +80,46 @@ namespace HoneyDoo.Web.Services
             return updated == 1;
         }
 
+        // Only start pending tasks in the current household.
+        public async Task<bool> StartTaskAsync(int householdId, int taskId)
+        {
+            var updated = await _db.Tasks
+                .Where(t => t.HouseholdId == householdId &&
+                            t.TaskId == taskId &&
+                            t.Status == "Pending")
+                .ExecuteUpdateAsync(update =>
+                    update.SetProperty(t => t.Status, "In Progress"));
+
+            return updated == 1;
+        }
+
+        // Complete an in-progress task and record when it was completed.
+        public async Task<bool> CompleteTaskAsync(int householdId, int taskId)
+        {
+            DateTime? completedAt = DateTime.UtcNow;
+            var updated = await _db.Tasks
+                .Where(t => t.HouseholdId == householdId &&
+                            t.TaskId == taskId &&
+                            t.Status == "In Progress")
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(t => t.Status, "Completed")
+                    .SetProperty(t => t.CompletedAt, completedAt));
+            return updated == 1;
+        }
+
+        // Reopen a completed task and clear its completion time.
+        public async Task<bool> ReopenTaskAsync(int householdId, int taskId)
+        {
+            var updated = await _db.Tasks
+                .Where(t => t.HouseholdId == householdId &&
+                            t.TaskId == taskId &&
+                            t.Status == "Completed")
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(t => t.Status, "In Progress")
+                    .SetProperty(t => t.CompletedAt, (DateTime?)null));
+            return updated == 1;
+        }
+
         public async Task<bool> DeleteTaskAsync(
             int householdId,
             int taskId)
